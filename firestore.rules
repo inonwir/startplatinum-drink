@@ -22,6 +22,22 @@ service cloud.firestore {
      && request.resource.data.kind in ['menus','banners'];
    allow update, delete: if false;
   }
+  match /queue/{id} {
+   allow read: if signed();
+   allow create: if signed()
+    && request.resource.data.keys().hasOnly(['store','mode','items','status','createdAt'])
+    && request.resource.data.keys().hasAll(['store','mode','items','status','createdAt'])
+    && getAfter(/databases/$(database)/documents/orders/$(id)).data.uid == request.auth.uid
+    && request.resource.data.store == getAfter(/databases/$(database)/documents/orders/$(id)).data.store
+    && request.resource.data.mode == getAfter(/databases/$(database)/documents/orders/$(id)).data.mode
+    && request.resource.data.items == getAfter(/databases/$(database)/documents/orders/$(id)).data.items
+    && request.resource.data.status == 0
+    && request.resource.data.createdAt == request.time;
+   allow update: if signed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+    && request.resource.data.status == resource.data.status + 1 && request.resource.data.status <= 3
+    && getAfter(/databases/$(database)/documents/orders/$(id)).data.status == request.resource.data.status;
+   allow delete: if false;
+  }
   match /orders/{id} {
    allow read: if signed() && (resource.data.uid == request.auth.uid || staff());
    allow create: if signed()
@@ -35,7 +51,7 @@ service cloud.firestore {
     && request.resource.data.store is string && request.resource.data.store.size() > 0 && request.resource.data.store.size() <= 100
     && request.resource.data.mode in ['Pickup','Delivery']
     && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 30;
-   allow update: if staff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+   allow update: if signed() && exists(/databases/$(database)/documents/queue/$(id)) && getAfter(/databases/$(database)/documents/queue/$(id)).data.status == request.resource.data.status && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
      && request.resource.data.status is int && request.resource.data.status == resource.data.status + 1 && request.resource.data.status <= 3;
    allow delete: if false;
   }
