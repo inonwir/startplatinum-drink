@@ -8,7 +8,7 @@ service cloud.firestore {
   match /roles/{uid} { allow get: if signed() && request.auth.uid == uid; allow list, write: if false; }
   match /store/{id} {
    allow read: if signed() && id in ['menu','settings'];
-   allow create, update: if signed() && ((id == 'menu' && request.resource.data.keys().hasOnly(['items']) && request.resource.data.items is list && request.resource.data.items.size() <= 100) || (id == 'settings' && request.resource.data.keys().hasOnly(['name','subtitle','headline','message','banner','locations']) && request.resource.data.name is string && request.resource.data.locations is list && request.resource.data.locations.size() <= 100));
+   allow create, update: if signed() && ((id == 'menu' && request.resource.data.keys().hasOnly(['items']) && request.resource.data.items is list && request.resource.data.items.size() <= 100) || (id == 'settings' && request.resource.data.keys().hasOnly(['name','subtitle','headline','message','banner','locations','menuTitle','categoryOrder']) && request.resource.data.name is string && request.resource.data.locations is list && request.resource.data.locations.size() <= 100));
    allow delete: if false;
   }
   match /images/{id} {
@@ -22,28 +22,45 @@ service cloud.firestore {
      && request.resource.data.kind in ['menus','banners'];
    allow update, delete: if false;
   }
+  match /counters/orders {
+   allow get: if signed();
+   allow create, update: if signed()
+    && request.resource.data.keys().hasOnly(['last','lastOrderId'])
+    && request.resource.data.last is int
+    && request.resource.data.lastOrderId is string
+    && request.resource.data.last == (!exists(/databases/$(database)/documents/counters/orders) ? 1 : resource.data.last + 1)
+    && !exists(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId))
+    && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.uid == request.auth.uid
+    && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.orderNo == request.resource.data.last;
+   allow delete: if false;
+  }
   match /queue/{id} {
    allow read: if signed();
    allow create: if signed()
-    && request.resource.data.keys().hasOnly(['store','mode','items','status','createdAt'])
-    && request.resource.data.keys().hasAll(['store','mode','items','status','createdAt'])
+    && request.resource.data.keys().hasOnly(['store','mode','items','status','createdAt','orderNo'])
+    && request.resource.data.keys().hasAll(['store','mode','items','status','createdAt','orderNo'])
     && getAfter(/databases/$(database)/documents/orders/$(id)).data.uid == request.auth.uid
+    && request.resource.data.orderNo == getAfter(/databases/$(database)/documents/orders/$(id)).data.orderNo
     && request.resource.data.store == getAfter(/databases/$(database)/documents/orders/$(id)).data.store
     && request.resource.data.mode == getAfter(/databases/$(database)/documents/orders/$(id)).data.mode
     && request.resource.data.items == getAfter(/databases/$(database)/documents/orders/$(id)).data.items
     && request.resource.data.status == 0
     && request.resource.data.createdAt == request.time;
    allow update: if signed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-    && request.resource.data.status == resource.data.status + 1 && request.resource.data.status <= 3
+    && request.resource.data.status == resource.data.status + 1 && request.resource.data.status <= ('orderNo' in resource.data ? 4 : 3)
     && getAfter(/databases/$(database)/documents/orders/$(id)).data.status == request.resource.data.status;
    allow delete: if false;
   }
   match /orders/{id} {
    allow read: if signed() && (resource.data.uid == request.auth.uid || staff());
    allow create: if signed()
-    && request.resource.data.keys().hasOnly(['uid','name','address','store','mode','items','status','createdAt'])
-    && request.resource.data.keys().hasAll(['uid','name','address','store','mode','items','status','createdAt'])
+    && request.resource.data.keys().hasOnly(['uid','name','address','store','mode','items','status','createdAt','orderNo'])
+    && request.resource.data.keys().hasAll(['uid','name','address','store','mode','items','status','createdAt','orderNo'])
     && request.resource.data.uid == request.auth.uid
+    && request.resource.data.orderNo is int
+    && request.resource.data.orderNo == getAfter(/databases/$(database)/documents/counters/orders).data.last
+    && getAfter(/databases/$(database)/documents/counters/orders).data.lastOrderId == id
+    && getAfter(/databases/$(database)/documents/queue/$(id)).data.orderNo == request.resource.data.orderNo
     && request.resource.data.status == 0
     && request.resource.data.createdAt == request.time
     && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
@@ -52,7 +69,7 @@ service cloud.firestore {
     && request.resource.data.mode in ['Pickup','Delivery']
     && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 30;
    allow update: if signed() && exists(/databases/$(database)/documents/queue/$(id)) && getAfter(/databases/$(database)/documents/queue/$(id)).data.status == request.resource.data.status && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-     && request.resource.data.status is int && request.resource.data.status == resource.data.status + 1 && request.resource.data.status <= 3;
+     && request.resource.data.status is int && request.resource.data.status == resource.data.status + 1 && request.resource.data.status <= ('orderNo' in resource.data ? 4 : 3);
    allow delete: if false;
   }
  }
