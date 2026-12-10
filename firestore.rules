@@ -57,6 +57,9 @@ service cloud.firestore {
    allow update: if signed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
     && request.resource.data.status == resource.data.status + 1 && request.resource.data.status <= ('orderNo' in resource.data ? 4 : 3)
     && getAfter(/databases/$(database)/documents/orders/$(id)).data.status == request.resource.data.status;
+   allow update: if staff() && !('pickupName' in resource.data)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pickupName'])
+    && request.resource.data.pickupName is string && request.resource.data.pickupName.size() > 0 && request.resource.data.pickupName.size() <= 100;
    allow delete: if false;
   }
   match /orders/{id} {
