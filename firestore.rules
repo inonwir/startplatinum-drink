@@ -44,13 +44,14 @@ service cloud.firestore {
   match /queue/{id} {
    allow read: if signed();
    allow create: if signed()
-    && request.resource.data.keys().hasOnly(['store','mode','items','status','createdAt','orderNo'])
+    && request.resource.data.keys().hasOnly(['store','mode','items','status','createdAt','orderNo','pickupName'])
     && request.resource.data.keys().hasAll(['store','mode','items','status','createdAt','orderNo'])
     && getAfter(/databases/$(database)/documents/orders/$(id)).data.uid == request.auth.uid
     && request.resource.data.orderNo == getAfter(/databases/$(database)/documents/orders/$(id)).data.orderNo
     && request.resource.data.store == getAfter(/databases/$(database)/documents/orders/$(id)).data.store
     && request.resource.data.mode == getAfter(/databases/$(database)/documents/orders/$(id)).data.mode
     && request.resource.data.items == getAfter(/databases/$(database)/documents/orders/$(id)).data.items
+    && (!('pickupName' in request.resource.data) || (request.resource.data.pickupName is string && request.resource.data.pickupName.size() > 0 && request.resource.data.pickupName.size() <= 100 && request.resource.data.pickupName == getAfter(/databases/$(database)/documents/orders/$(id)).data.name))
     && request.resource.data.status == 0
     && request.resource.data.createdAt == request.time;
    allow update: if signed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
