@@ -74,7 +74,7 @@ service cloud.firestore {
     && request.resource.data.address is string && request.resource.data.address.size() <= 500
     && request.resource.data.store is string && request.resource.data.store.size() > 0 && request.resource.data.store.size() <= 100
     && request.resource.data.mode in ['Pickup','Delivery']
-    && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 30;
+    && request.resource.data.items is list && request.resource.data.items.size() == 1 && request.resource.data.items[0] is map && request.resource.data.items[0].qty is int && request.resource.data.items[0].qty == 1;
    allow update: if signed() && exists(/databases/$(database)/documents/queue/$(id)) && getAfter(/databases/$(database)/documents/queue/$(id)).data.status == request.resource.data.status && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
      && request.resource.data.status is int && request.resource.data.status == resource.data.status + 1 && request.resource.data.status <= ('orderNo' in resource.data ? 4 : 3);
    allow delete: if false;
