@@ -20,7 +20,7 @@ button{background:#f0e5d1;color:var(--pine);font-weight:600}button.active,.prima
 .bean-grid .bean-card{display:flex;align-items:center;gap:.7rem;text-align:left;padding:.4rem;background:#fff9eb;color:#412d23;border:1px solid #d9c9ad;border-radius:12px;width:100%;line-height:1.35}.bean-grid .bean-card[aria-pressed=true]{outline:2px solid #19563e;outline-offset:-2px;background:#edf4e8}.bean-card strong,.bean-card small{display:block}.bean-card small{font-weight:400;margin:.15rem 0}.bean-art{flex:0 0 60px;height:60px;border-radius:8px;background-image:url('./assets/coffee-packages.webp');background-size:400% 200%}.bean-card:disabled{opacity:.55}
 </style><style>.drink-type{display:inline-block;vertical-align:middle;padding:.25em .7em;border-radius:.5em;margin:0 .35em .15em 0;font-weight:800;line-height:1.45;background:#eee6db;color:#453a30}.drink-type-coffee{background:#673f2c;color:#fff7e7}.drink-type-matcha{background:#345827;color:#f5ffde}</style><style>
 .bean-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem;align-items:start}.guide-card{overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#fffaf0}.guide-art{width:100%;aspect-ratio:1;background:url('./assets/coffee-packages.webp') no-repeat;background-size:400% 200%}.guide-copy{padding:1rem}.guide-copy h2{margin:0;font-size:1.25rem}.guide-copy p{margin:.4rem 0 1rem}.guide-copy summary{cursor:pointer;color:#184d38;font-weight:700}.guide-copy .row{margin-top:.6rem}
-</style></head><body><header><div class="inner"><div><div class="brand" id="brandName">ODC Brew Lab</div><div class="small" id="brandSub">YEAR-END COFFEE CORNER</div></div><nav><button data-page="menu" class="active">เมนู</button><button data-page="beans">เมล็ดกาแฟ</button><button data-page="orders">ออเดอร์</button><button data-page="staff">Barista</button><button data-page="server">Server</button><button data-page="admin">Admin</button><button id="logout" class="hidden">ออกจากระบบ</button></nav></div></header><main id="main"></main><div id="bar" class="bar hidden"><span id="bagtext"></span><button id="openbag">ดูตะกร้า</button></div><dialog class="sheet" id="modal"></dialog><script src="firebase-config.js"></script><script>
+</style><style>.guide-copy .bean-roast,.bean-card small.bean-roast{display:inline-block;background:#eee3cf;color:#533823;font-weight:700;padding:.18em .55em;border-radius:.4em;margin:.45em 0 .15em}</style></head><body><header><div class="inner"><div><div class="brand" id="brandName">ODC Brew Lab</div><div class="small" id="brandSub">YEAR-END COFFEE CORNER</div></div><nav><button data-page="menu" class="active">เมนู</button><button data-page="beans">เมล็ดกาแฟ</button><button data-page="orders">ออเดอร์</button><button data-page="staff">Barista</button><button data-page="server">Server</button><button data-page="admin">Admin</button><button id="logout" class="hidden">ออกจากระบบ</button></nav></div></header><main id="main"></main><div id="bar" class="bar hidden"><span id="bagtext"></span><button id="openbag">ดูตะกร้า</button></div><dialog class="sheet" id="modal"></dialog><script src="firebase-config.js"></script><script>
 const defaults=[['Matcha Cloud','Matcha','มัทฉะญี่ปุ่น กับนมสดเนียนนุ่ม','#81a35c'],['Strawberry Matcha','Matcha','สตรอว์เบอร์รีสด มัทฉะ และนม','#92ac62'],['Peach Jasmine','Fruit tea','ชามะลิหอมกับพีชฉ่ำ','#e6b077'],['Grape Oolong','Fruit tea','องุ่นสดกับชาอู่หลง','#9275a7'],['Brown Sugar Milk Tea','Milk tea','ชานมเข้มข้นและบราวน์ชูการ์','#b78959'],['Classic Thai Tea','Milk tea','ชาไทยหอมหวาน กลมกล่อม','#dc9253'],['Iced Latte','Coffee','เอสเปรสโซ่และนมสด','#b18b68'],['Coconut Cold Brew','Coffee','กาแฟสกัดเย็นกับน้ำมะพร้าว','#886f54']];
 let adminUnlocked=false,baristaUnlocked=false,serverUnlocked=false,queueOrders=[],queueUnsub=()=>{};let cloud,db,auth,role='',ready=false,connectionMessage='กำลังเชื่อมต่อ Firebase...',storage,orderUnsub=()=>{};
 function canAdmin(){return role==='admin'}
@@ -111,13 +111,48 @@ async function removeMenuGroup(i){const gs=categories(),g=gs[i];if(data.some(d=>
 function chooseCategory(j){const options=['All',...categories(true)];cat=options[j]||'All';const panel=$('#drinkMenu');if(!panel){render();return}panel.innerHTML=menuCards();document.querySelectorAll('#drinkCategories button').forEach((b,i)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',String(i===j))});}
 let opts;const beanLabel = 'เมล็ดกาแฟ';
 const beanCatalog = [
-  ['Sparkjoy 2026','กุหลาบ · องุ่นขาว · สตรอว์เบอร์รี'],
-  ['Liberica M’Drak','ลิเบอริกาเวียดนาม · Every Half'],
-  ['Moonstone','ลิ้นจี่ · มะม่วง · กุหลาบ'],
-  ['Honduras Whisky Barrel Aged','วิสกี้ · รัมเรซิน · ทีรามิสุ'],
-  ['Party Fruit','ผลไม้ · ดอกไม้ · เปรี้ยวสดใส'],
-  ['Rocky Roast','คาราเมล · ช็อกโกแลต · คุกกี้แอนด์ครีม'],
-  ['Guatemala Huehuetenango','ซิตรัส · เมเปิลไซรัป · น้ำตาลทรายแดง']
+  {
+    "name": "Sparkjoy 2026",
+    "roast": "คั่วระดับ 3/5 · ความเข้ม 6/13",
+    "note": "กุหลาบ · องุ่นขาว · สตรอว์เบอร์รี",
+    "description": "กลิ่นกุหลาบอ่อน ๆ มากับความฉ่ำแบบองุ่นขาวและสตรอว์เบอร์รี ทั้งบอดี้และความเปรี้ยวอยู่ระดับกลาง เหมาะกับคนที่อยากลองกาแฟโทนผลไม้แต่ยังชอบสัมผัสที่มีน้ำหนัก"
+  },
+  {
+    "name": "Liberica M’Drak",
+    "roast": "ระดับคั่วอ่านไม่ชัดจากซอง",
+    "note": "ลิเบอริกา · M’Drak เวียดนาม",
+    "description": "ถ้าอยากลองกาแฟเวียดนามสักแก้ว ลองเริ่มที่ซองสีส้มของ Every Half จุดเด่นคือเมล็ดสายพันธุ์ลิเบอริกาจาก M’Drak ลองสั่งเป็นกาแฟดำเพื่อชิมเอกลักษณ์ของเมล็ดนี้ได้เต็มที่"
+  },
+  {
+    "name": "Moonstone",
+    "roast": "คั่วอ่อน",
+    "note": "ลิ้นจี่ · มะม่วง · กุหลาบ",
+    "description": "ชวนให้นึกถึงลิ้นจี่ฉ่ำ ๆ กับความหอมหวานของมะม่วงสุก มีกลิ่นกุหลาบแทรกเบา ๆ น่าลองถ้าชอบกาแฟดำที่หอมทั้งผลไม้และดอกไม้"
+  },
+  {
+    "name": "Honduras Whisky Barrel Aged",
+    "roast": "คั่วอ่อน",
+    "note": "วิสกี้ · รัมเรซิน · ทีรามิสุ · ช็อกโกแลต",
+    "description": "เมล็ดฮอนดูรัสบ่มถังวิสกี้ ให้กลิ่นชวนให้นึกถึงรัมเรซินกับทีรามิสุ มีโทนช็อกโกแลตเสริม เหมาะกับคนที่ชอบกลิ่นขนมและอยากลองกาแฟคั่วอ่อนที่มีบุคลิกต่างออกไป"
+  },
+  {
+    "name": "Party Fruit",
+    "roast": "คั่วกลางอ่อน",
+    "note": "ผลไม้ · ดอกไม้ · เปรี้ยวสดใส",
+    "description": "ถ้าชอบความเปรี้ยวที่ทำให้จิบแรกสดชื่น เบลนด์นี้น่าลอง กลิ่นผลไม้เด่นคู่กับกลิ่นดอกไม้ ลองเป็นอเมริกาโนเย็นเพื่อให้โทนผลไม้ชัดขึ้น"
+  },
+  {
+    "name": "Rocky Roast",
+    "roast": "คั่วกลาง",
+    "note": "คาราเมล · ช็อกโกแลต · คุกกี้แอนด์ครีม",
+    "description": "กลิ่นคาราเมลกับช็อกโกแลตชวนให้นึกถึงคุกกี้แอนด์ครีม ถ้าแก้วประจำของคุณคือลาเต้ เมล็ดนี้น่าลองกับนมเป็นพิเศษ"
+  },
+  {
+    "name": "Guatemala Huehuetenango",
+    "roast": "คั่วกลาง",
+    "note": "ซิตรัส · เมเปิลไซรัป · น้ำตาลทรายแดง",
+    "description": "มีทั้งความสดใสแบบซิตรัสและโทนหวานหอมคล้ายเมเปิลไซรัปกับน้ำตาลทรายแดง ซองนี้ระบุว่าบอดี้กลมกล่อม เหมาะกับคนที่อยากได้กาแฟคั่วกลางที่ยังมีมุมผลไม้"
+  }
 ];
 function coffeeOrderGroups(drink) {
   const groups = effectiveGroups(drink);
@@ -126,16 +161,16 @@ function coffeeOrderGroups(drink) {
   const central = optionGroup(beanLabel);
   const beans = configured || (central
     ? {label: beanLabel, central: central.label, values: central.values.map(v => v.name)}
-    : {label: beanLabel, values: beanCatalog.map(([name]) => name)});
+    : {label: beanLabel, values: beanCatalog.map(({name}) => name)});
   return [...groups.filter(g => g !== configured), beans];
 }
 function beanCards(group, j) {
   const cards = group.values.map((name, k) => {
-    const tile = beanCatalog.findIndex(([label]) => label === name);
+    const tile = beanCatalog.findIndex(bean => bean.name === name);
     const selected = opts.choices[j] === name;
     const available = stockAvailable(group.label, name, opts.qty);
     const art = tile < 0 ? '' : `<span class="bean-art" aria-hidden="true" style="background-position:${(tile % 4) * 100 / 3}% ${Math.floor(tile / 4) * 100}%"></span>`;
-    return `<button type="button" class="bean-card" aria-pressed="${selected}" ${available ? '' : 'disabled'} onclick="pickOption(${j},${k})">${art}<span><strong>${esc(name)}</strong><small>${esc(beanCatalog[tile]?.[1] || '')}</small>${selected ? '✓ เลือกแล้ว' : available ? '' : 'หมด'}</span></button>`;
+    return `<button type="button" class="bean-card" aria-pressed="${selected}" ${available ? '' : 'disabled'} onclick="pickOption(${j},${k})">${art}<span><strong>${esc(name)}</strong>${tile < 0 ? '' : `<small class="bean-roast">${esc(beanCatalog[tile].roast)}</small><small>${esc(beanCatalog[tile].note)}</small>`}${selected ? '✓ เลือกแล้ว' : available ? '' : 'หมด'}</span></button>`;
   });
   return '<fieldset class="bean-picker"><legend>เลือกเมล็ดกาแฟ 1 ชนิด</legend><div class="bean-grid">' + cards.join('') + '</div></fieldset>';
 }
@@ -146,16 +181,16 @@ function guideDrinks(name) {
     stockAvailable(beanLabel, name, 1));
 }
 function renderBeanGuide() {
-  const cards = beanCatalog.map(([name, note], tile) => {
+  const cards = beanCatalog.map(({name, roast, description}, tile) => {
     const drinks = guideDrinks(name);
     const choices = drinks.map(({drink, index}) =>
       '<button type="button" onclick="orderGuideBean('+tile+','+index+')">'+esc(drink.name)+'</button>').join('');
-    return `<article class="guide-card"><div aria-hidden="true" class="guide-art" style="background-position:${tile%4*100/3}% ${Math.floor(tile/4)*100}%"></div><div class="guide-copy"><h2>${esc(name)}</h2><p>${esc(note)}</p>${choices ? '<details><summary>เลือกเครื่องดื่มที่ใช้เมล็ดนี้</summary><div class="row">'+choices+'</div></details>' : '<span class="muted">ยังไม่มีเมนูพร้อมสั่ง</span>'}</div></article>`;
+    return `<article class="guide-card"><div aria-hidden="true" class="guide-art" style="background-position:${tile%4*100/3}% ${Math.floor(tile/4)*100}%"></div><div class="guide-copy"><h2>${esc(name)}</h2><p class="bean-roast">${esc(roast)}</p><p>${esc(description)}</p>${choices ? '<details><summary>เลือกเครื่องดื่มที่ใช้เมล็ดนี้</summary><div class="row">'+choices+'</div></details>' : '<span class="muted">ยังไม่มีเมนูพร้อมสั่ง</span>'}</div></article>`;
   });
   $('#main').innerHTML = '<h1>เมล็ดกาแฟ</h1><p>เลื่อนดูโน้ตรสที่ชอบ แล้วเลือกเครื่องดื่มที่อยากลอง</p><div class="bean-guide">'+cards.join('')+'</div>';
 }
 function orderGuideBean(tile, index) {
-  const name = beanCatalog[tile]?.[0];
+  const name = beanCatalog[tile]?.name;
   if (!name || !guideDrinks(name).some(row => row.index === index)) {
     renderBeanGuide();
     return;
